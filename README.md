@@ -10,49 +10,70 @@
 
 - HTML / CSS / Vanilla JavaScript
 - Cloudflare Workers Static Assets
-- 外部API・ビルド処理なし
+- 公開対象: `public/`
+- 外部API・フレームワーク・ビルド処理なし
 
-## ローカル開発
+このサイトは1ページの静的サイトです。SPAルーティングは使わないため、
+`not_found_handling: "single-page-application"` は設定していません。
 
-Node.js 20以降とpnpmを用意し、依存関係をインストールします。
+## ローカル確認
 
-```bash
-pnpm install
-pnpm dev
-```
-
-Wranglerが表示するローカルURLをブラウザで開いてください。JavaScriptの構文だけを確認する場合は次を実行します。
+Node.js 20以降を用意し、依存関係をインストールします。
 
 ```bash
-pnpm test
+npm install
+npm run dev
 ```
 
-## Cloudflareへデプロイ
-
-### ローカルからデプロイ
-
-初回だけCloudflareへログインし、デプロイします。
+Wranglerが表示するローカルURLをブラウザで開いてください。
+JavaScriptの構文だけを確認する場合は次を実行します。
 
 ```bash
-pnpm wrangler login
-pnpm deploy
+npm test
 ```
 
-CloudflareアカウントでWorkersのサブドメインが未設定の場合は、画面の案内に沿って設定してください。
+pnpmを使う場合は、`pnpm install`、`pnpm dev`、`pnpm test` でも同じ操作ができます。
 
-### GitHub Actionsからデプロイ
+## ローカルからCloudflareへデプロイ
 
-`.github/workflows/deploy-cloudflare.yml` は手動実行にしてあります。GitHubリポジトリの
-`Settings` → `Secrets and variables` → `Actions` に、次のRepository secretsを登録してください。
+Cloudflareへログインした環境では、次のコマンドでデプロイできます。
 
-- `CLOUDFLARE_API_TOKEN`: 対象アカウントのWorkersを編集できる、権限を限定したAPIトークン
-- `CLOUDFLARE_ACCOUNT_ID`: 対象CloudflareアカウントのID
+```bash
+npm run deploy
+```
 
-登録後、GitHubの `Actions` → `Deploy to Cloudflare Workers` → `Run workflow` から公開できます。
-APIトークンはリポジトリ内のファイルへ直接書かないでください。
+`wrangler.jsonc` の `assets.directory` に指定した `./public` が、そのまま公開されます。
 
-## Cloudflare DashboardでGitHub連携する場合
+## Cloudflare DashboardでGitHub連携
 
-Workers & PagesからGitHubリポジトリを接続する場合は、デプロイコマンドに
-`pnpm deploy` を指定します。静的ファイルの場所は `wrangler.jsonc` の
-`assets.directory`（`./public`）から自動的に読み込まれます。
+Cloudflare Workers Buildsを使うと、GitHubの本番ブランチへpushするたびに自動公開できます。
+
+1. Cloudflare Dashboardの `Workers & Pages` を開きます。
+2. `Create application` を選び、`Import a repository` の横にある `Get started` を選びます。
+3. GitHubアカウントを接続し、このリポジトリを選びます。
+4. Worker名を `econ-shift-tax-visualizer` にします。
+5. Production branchに `main` を指定します。
+6. Root directoryはリポジトリルート `/` のままにします。
+7. Build commandは空欄にします。
+8. Deploy commandに `npm run deploy` を指定します。
+9. 設定を保存してデプロイします。
+
+この構成ではフレームワークのビルドがないため、Build commandは不要です。
+Wranglerは `package.json` のdevDependencyから使用されます。
+
+## 公開ファイル
+
+```text
+public/
+├── index.html
+├── 404.html
+├── _headers
+└── assets/
+    ├── css/
+    │   └── style.css
+    └── js/
+        └── app.js
+```
+
+`index.html` のCSSとJavaScriptは相対パスで参照しているため、CloudflareのルートURLでも、
+GitHub Pagesのリポジトリ名付きURLでも読み込める構成です。
