@@ -40,6 +40,8 @@
 
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => [...document.querySelectorAll(selector)];
+  let shiftDrawFrame = 0;
+  let regulationDrawFrame = 0;
 
   function equilibrium(demandIntercept, supplyIntercept) {
     const q = (demandIntercept - supplyIntercept) / (BASE.demandSlope + BASE.supplySlope);
@@ -48,6 +50,7 @@
   }
 
   const baseEq = equilibrium(BASE.demandIntercept, BASE.supplyIntercept);
+  const formatInteger = (value) => String(Math.round(value));
 
   function signedArrow(delta, tolerance = 0.25) {
     if (delta > tolerance) return '↑';
@@ -115,8 +118,8 @@
     const dp = eq.p - baseEq.p;
     const dq = eq.q - baseEq.q;
 
-    $('#actual-price').textContent = `${eq.p.toFixed(1)} ${signedArrow(dp)}`;
-    $('#actual-quantity').textContent = `${eq.q.toFixed(1)} ${signedArrow(dq)}`;
+    $('#actual-price').textContent = `${formatInteger(eq.p)} ${signedArrow(dp)}`;
+    $('#actual-quantity').textContent = `${formatInteger(eq.q)} ${signedArrow(dq)}`;
 
     const conceptualPrice = combineEffects(
       priceEffectOfDemand(effectiveDirection(state.demandDirection, state.demandMagnitude)),
@@ -127,7 +130,7 @@
       quantityEffectOfSupply(effectiveDirection(state.supplyDirection, state.supplyMagnitude))
     );
 
-    let text = `変化前は P=${baseEq.p.toFixed(1)}, Q=${baseEq.q.toFixed(1)}。`;
+    let text = `変化前は P=${formatInteger(baseEq.p)}, Q=${formatInteger(baseEq.q)}。`;
     if (conceptualPrice === '不確定' || conceptualQuantity === '不確定') {
       text += ' 「不確定」はランダムという意味ではありません。方向だけでは決められませんが、シフトの大きさまで与えると新しい均衡点は1つに決まります。';
     } else {
@@ -172,9 +175,13 @@
   function graphMapper(canvas, maxQ = 130, maxP = 105) {
     const dpr = window.devicePixelRatio || 1;
     const cssWidth = canvas.clientWidth || canvas.width;
-    const cssHeight = cssWidth * (520 / 760);
-    canvas.width = Math.round(cssWidth * dpr);
-    canvas.height = Math.round(cssHeight * dpr);
+    const cssHeight = canvas.clientHeight || cssWidth * (520 / 760);
+    const pixelWidth = Math.round(cssWidth * dpr);
+    const pixelHeight = Math.round(cssHeight * dpr);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -310,14 +317,55 @@
     g.ctx.restore();
   }
 
-  function refreshShift() {
+  function scheduleShiftGraph() {
+    if (shiftDrawFrame) return;
+    shiftDrawFrame = window.requestAnimationFrame(() => {
+      shiftDrawFrame = 0;
+      drawShiftGraph();
+    });
+  }
+
+  function refreshShift({ deferGraph = false } = {}) {
     $('#demand-mag-value').textContent = state.demandMagnitude;
     $('#supply-mag-value').textContent = state.supplyMagnitude;
     $('#demand-magnitude').disabled = state.demandDirection === 0;
     $('#supply-magnitude').disabled = state.supplyDirection === 0;
+    $$('[data-group="demand-direction"] button').forEach(button => {
+      button.classList.toggle('active', Number(button.dataset.value) === state.demandDirection);
+    });
+    $$('[data-group="supply-direction"] button').forEach(button => {
+      button.classList.toggle('active', Number(button.dataset.value) === state.supplyDirection);
+    });
+    const demandDirection = effectiveDirection(state.demandDirection, state.demandMagnitude);
+    const supplyDirection = effectiveDirection(state.supplyDirection, state.supplyMagnitude);
+    const priceIsUncertain = combineEffects(
+      priceEffectOfDemand(demandDirection),
+      priceEffectOfSupply(supplyDirection)
+    ) === '不確定';
+    const quantityIsUncertain = combineEffects(
+      quantityEffectOfDemand(demandDirection),
+      quantityEffectOfSupply(supplyDirection)
+    ) === '不確定';
+    const hasUncertainty = priceIsUncertain || quantityIsUncertain;
+    $('#shift-presets').hidden = !hasUncertainty;
+    $$('[data-shift-scenario]').forEach(scenario => {
+      const matchesDirections =
+        Number(scenario.dataset.demandDirection) === demandDirection &&
+        Number(scenario.dataset.supplyDirection) === supplyDirection;
+      scenario.hidden = !hasUncertainty || !matchesDirections;
+    });
+    $$('[data-shift-preset]').forEach(button => {
+      const selected =
+        Number(button.dataset.demandDirection) === state.demandDirection &&
+        Number(button.dataset.supplyDirection) === state.supplyDirection &&
+        Number(button.dataset.demandMagnitude) === state.demandMagnitude &&
+        Number(button.dataset.supplyMagnitude) === state.supplyMagnitude;
+      button.classList.toggle('active', selected);
+    });
     updateDirectionLogic();
     updateActualShiftResult();
-    drawShiftGraph();
+    if (deferGraph) scheduleShiftGraph();
+    else drawShiftGraph();
   }
 
   function taxEquilibrium(tax) {
@@ -425,12 +473,12 @@
       ? '売り手への課税は、供給曲線を税額分だけ上にシフトして表します。'
       : '買い手への課税は、需要曲線を税額分だけ下にシフトして表します。';
     $('#tax-value').textContent = state.tax;
-    $('#pre-price').textContent = baseEq.p.toFixed(1);
-    $('#buyer-price').textContent = taxed.pc.toFixed(1);
-    $('#seller-price').textContent = taxed.ps.toFixed(1);
-    $('#wedge-value').textContent = (taxed.pc - taxed.ps).toFixed(1);
-    $('#tax-quantity').textContent = taxed.q.toFixed(1);
-    $('#tax-revenue').textContent = revenue.toFixed(1);
+    $('#pre-price').textContent = formatInteger(baseEq.p);
+    $('#buyer-price').textContent = formatInteger(taxed.pc);
+    $('#seller-price').textContent = formatInteger(taxed.ps);
+    $('#wedge-value').textContent = formatInteger(taxed.pc - taxed.ps);
+    $('#tax-quantity').textContent = formatInteger(taxed.q);
+    $('#tax-revenue').textContent = formatInteger(revenue);
 
     if (state.tax === 0) {
       $('#tax-message-title').textContent = '税がないと、価格は1つです。';
@@ -438,8 +486,8 @@
     } else {
       const consumerBurden = taxed.pc - baseEq.p;
       const producerBurden = baseEq.p - taxed.ps;
-      $('#tax-message-title').textContent = `Pc − Ps = ${state.tax.toFixed(0)}。この縦の差が「税の楔」です。`;
-      $('#tax-message-body').textContent = `課税前より買い手は ${consumerBurden.toFixed(1)} 高く払い、売り手の受取価格は ${producerBurden.toFixed(1)} 低下。取引量は ${baseEq.q.toFixed(1)} から ${taxed.q.toFixed(1)} に減ります。`;
+      $('#tax-message-title').textContent = `Pc − Ps = ${formatInteger(state.tax)}。この縦の差が「税の楔」です。`;
+      $('#tax-message-body').textContent = `課税前より買い手は ${formatInteger(consumerBurden)} 高く払い、売り手の受取価格は ${formatInteger(producerBurden)} 低下。取引量は ${formatInteger(baseEq.q)} から ${formatInteger(taxed.q)} に減ります。`;
     }
   }
 
@@ -492,10 +540,27 @@
     const plotBottom = pad.top + plotH;
     const areaTop = outcome.isCeiling ? pad.top : regulatedY;
     const areaBottom = outcome.isCeiling ? regulatedY : plotBottom;
+    const areaHeight = Math.max(0, areaBottom - areaTop);
 
     ctx.save();
     ctx.fillStyle = COLORS.restrictedArea;
-    ctx.fillRect(pad.left, areaTop, plotW, Math.max(0, areaBottom - areaTop));
+    ctx.fillRect(pad.left, areaTop, plotW, areaHeight);
+    ctx.restore();
+  }
+
+  function drawRestrictedCurveSegments(g, outcome) {
+    const { ctx, pad, plotW, plotH, y } = g;
+    const regulatedY = y(outcome.price);
+    const plotBottom = pad.top + plotH;
+    const areaTop = outcome.isCeiling ? pad.top : regulatedY;
+    const areaBottom = outcome.isCeiling ? regulatedY : plotBottom;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad.left, areaTop, plotW, Math.max(0, areaBottom - areaTop));
+    ctx.clip();
+    drawDemand(g, BASE.demandIntercept, COLORS.old, false, 'D');
+    drawSupply(g, BASE.supplyIntercept, COLORS.old, false, 'S');
     ctx.restore();
   }
 
@@ -508,7 +573,10 @@
     drawPoint(g, baseEq.q, baseEq.p, COLORS.equilibrium, 'E*');
 
     const outcome = regulationOutcome();
-    if (outcome.binding) drawRestrictedPriceArea(g, outcome);
+    if (outcome.binding) {
+      drawRestrictedPriceArea(g, outcome);
+      drawRestrictedCurveSegments(g, outcome);
+    }
     drawHorizontalPriceLine(g, outcome.price, outcome.isCeiling ? '価格上限' : '価格下限');
 
     if (!outcome.binding) return;
@@ -550,7 +618,7 @@
     g.ctx.textAlign = 'center';
     g.ctx.fillStyle = COLORS.imbalanceStroke;
     g.ctx.fillText(
-      `${outcome.isCeiling ? '不足' : '余剰'} = ${outcome.imbalance.toFixed(1)}`,
+      `${outcome.isCeiling ? '不足' : '余剰'} = ${formatInteger(outcome.imbalance)}`,
       (g.x(leftQ) + g.x(rightQ)) / 2,
       y + 38
     );
@@ -562,12 +630,12 @@
 
   function updateRegulationText() {
     const o = regulationOutcome();
-    $('#regulated-price-value').textContent = state.regulatedPrice.toFixed(0);
-    $('#reg-equilibrium-price').textContent = baseEq.p.toFixed(1);
-    $('#reg-price-metric').textContent = o.price.toFixed(1);
-    $('#reg-demand-quantity').textContent = o.qd.toFixed(1);
-    $('#reg-supply-quantity').textContent = o.qs.toFixed(1);
-    $('#imbalance-value').textContent = o.imbalance.toFixed(1);
+    $('#regulated-price-value').textContent = formatInteger(state.regulatedPrice);
+    $('#reg-equilibrium-price').textContent = formatInteger(baseEq.p);
+    $('#reg-price-metric').textContent = formatInteger(o.price);
+    $('#reg-demand-quantity').textContent = formatInteger(o.qd);
+    $('#reg-supply-quantity').textContent = formatInteger(o.qs);
+    $('#imbalance-value').textContent = formatInteger(o.imbalance);
 
     const badge = $('#binding-badge');
     badge.textContent = o.binding ? '拘束力あり' : '拘束力なし';
@@ -579,27 +647,36 @@
       $('#regulation-rule').innerHTML = '価格上限は均衡価格より<strong>低い</strong>ときだけ拘束力を持ちます。低い価格では需要量が増え、供給量が減るため、不足が発生します。';
       if (o.binding) {
         $('#regulation-message-title').textContent = '価格上限が均衡価格より低いため、市場を拘束します。';
-        $('#regulation-message-body').textContent = `価格を ${o.price.toFixed(0)} に抑えると、需要量 ${o.qd.toFixed(1)} が供給量 ${o.qs.toFixed(1)} を上回り、不足 ${o.imbalance.toFixed(1)} が発生します。`;
+        $('#regulation-message-body').textContent = `価格を ${formatInteger(o.price)} に抑えると、需要量 ${formatInteger(o.qd)} が供給量 ${formatInteger(o.qs)} を上回り、不足 ${formatInteger(o.imbalance)} が発生します。`;
       } else {
         $('#regulation-message-title').textContent = '価格上限は均衡価格以上なので、市場を拘束しません。';
-        $('#regulation-message-body').textContent = `市場はもともと均衡価格 ${baseEq.p.toFixed(1)} で取引できるため、上限 ${o.price.toFixed(0)} は実際の市場価格を変えません。`;
+        $('#regulation-message-body').textContent = `市場はもともと均衡価格 ${formatInteger(baseEq.p)} で取引できるため、上限 ${formatInteger(o.price)} は実際の市場価格を変えません。`;
       }
     } else {
       $('#imbalance-label').textContent = '余剰量 Qs − Qd';
       $('#regulation-rule').innerHTML = '価格下限は均衡価格より<strong>高い</strong>ときだけ拘束力を持ちます。高い価格では供給量が増え、需要量が減るため、余剰が発生します。';
       if (o.binding) {
         $('#regulation-message-title').textContent = '価格下限が均衡価格より高いため、市場を拘束します。';
-        $('#regulation-message-body').textContent = `価格を ${o.price.toFixed(0)} 以上にすると、供給量 ${o.qs.toFixed(1)} が需要量 ${o.qd.toFixed(1)} を上回り、余剰 ${o.imbalance.toFixed(1)} が発生します。`;
+        $('#regulation-message-body').textContent = `価格を ${formatInteger(o.price)} 以上にすると、供給量 ${formatInteger(o.qs)} が需要量 ${formatInteger(o.qd)} を上回り、余剰 ${formatInteger(o.imbalance)} が発生します。`;
       } else {
         $('#regulation-message-title').textContent = '価格下限は均衡価格以下なので、市場を拘束しません。';
-        $('#regulation-message-body').textContent = `市場はもともと均衡価格 ${baseEq.p.toFixed(1)} で取引できるため、下限 ${o.price.toFixed(0)} は実際の市場価格を変えません。`;
+        $('#regulation-message-body').textContent = `市場はもともと均衡価格 ${formatInteger(baseEq.p)} で取引できるため、下限 ${formatInteger(o.price)} は実際の市場価格を変えません。`;
       }
     }
   }
 
-  function refreshRegulation() {
+  function scheduleRegulationGraph() {
+    if (regulationDrawFrame) return;
+    regulationDrawFrame = window.requestAnimationFrame(() => {
+      regulationDrawFrame = 0;
+      drawRegulationGraph();
+    });
+  }
+
+  function refreshRegulation({ deferGraph = false } = {}) {
     updateRegulationText();
-    drawRegulationGraph();
+    if (deferGraph) scheduleRegulationGraph();
+    else drawRegulationGraph();
   }
 
   function bindEvents() {
@@ -611,11 +688,22 @@
 
     $('#demand-magnitude').addEventListener('input', (e) => {
       state.demandMagnitude = Number(e.target.value);
-      refreshShift();
+      refreshShift({ deferGraph: true });
     });
     $('#supply-magnitude').addEventListener('input', (e) => {
       state.supplyMagnitude = Number(e.target.value);
-      refreshShift();
+      refreshShift({ deferGraph: true });
+    });
+    $$('[data-shift-preset]').forEach(button => {
+      button.addEventListener('click', () => {
+        state.demandDirection = Number(button.dataset.demandDirection);
+        state.supplyDirection = Number(button.dataset.supplyDirection);
+        state.demandMagnitude = Number(button.dataset.demandMagnitude);
+        state.supplyMagnitude = Number(button.dataset.supplyMagnitude);
+        $('#demand-magnitude').value = state.demandMagnitude;
+        $('#supply-magnitude').value = state.supplyMagnitude;
+        refreshShift();
+      });
     });
     $('#tax-amount').addEventListener('input', (e) => {
       state.tax = Number(e.target.value);
@@ -633,8 +721,6 @@
     $$('[data-regulation-mode]').forEach(button => {
       button.addEventListener('click', () => {
         state.regulationMode = button.dataset.regulationMode;
-        state.regulatedPrice = state.regulationMode === 'ceiling' ? 30 : 60;
-        $('#regulated-price').value = state.regulatedPrice;
         $$('[data-regulation-mode]').forEach(b => b.classList.toggle('active', b === button));
         refreshRegulation();
       });
@@ -642,7 +728,7 @@
 
     $('#regulated-price').addEventListener('input', (e) => {
       state.regulatedPrice = Number(e.target.value);
-      refreshRegulation();
+      refreshRegulation({ deferGraph: true });
     });
 
     $('#shift-reset').addEventListener('click', () => {

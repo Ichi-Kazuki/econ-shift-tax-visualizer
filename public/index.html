@@ -29,7 +29,13 @@
               <p class="section-label">SHIFT VISUALIZER</p>
               <h2 id="shift-title">需要・供給の同時シフト</h2>
             </div>
-            <button id="shift-reset" class="secondary-button" type="button">リセット</button>
+            <div class="graph-heading-actions">
+              <div class="graph-result-summary" aria-live="polite">
+                <div><span>均衡価格</span><strong id="actual-price">—</strong></div>
+                <div><span>均衡数量</span><strong id="actual-quantity">—</strong></div>
+              </div>
+              <button id="shift-reset" class="secondary-button" type="button">リセット</button>
+            </div>
           </div>
           <canvas id="shift-canvas" width="760" height="520" aria-label="需要供給グラフ"></canvas>
           <div class="legend" aria-hidden="true">
@@ -76,12 +82,81 @@
               <label for="supply-magnitude">供給のシフト量 <strong id="supply-mag-value">0</strong></label>
               <input id="supply-magnitude" type="range" min="0" max="28" step="1" value="0" />
             </div>
-            <div class="actual-result">
-              <p class="section-label">現在の設定では</p>
-              <div class="result-grid">
-                <div><span>均衡価格</span><strong id="actual-price">—</strong></div>
-                <div><span>均衡数量</span><strong id="actual-quantity">—</strong></div>
+            <div id="shift-presets" class="shift-presets" aria-live="polite" hidden>
+              <p class="section-label">不確定な結果を大きさで確認</p>
+              <p class="shift-preset-intro">方向だけでは決まらない結果が、需要と供給のどちらを大きくシフトするかで逆転します。</p>
+              <div class="shift-preset-scenarios">
+                <section class="shift-preset-scenario" data-shift-scenario data-demand-direction="1" data-supply-direction="1" hidden>
+                  <div class="shift-preset-heading">
+                    <strong>需要 ↑　供給 ↑</strong>
+                    <span>価格が不確定</span>
+                  </div>
+                  <div class="shift-preset-buttons">
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="1" data-supply-direction="1" data-demand-magnitude="28" data-supply-magnitude="4">
+                      <strong>需要を大きく</strong>
+                      <small>価格 ↑</small>
+                    </button>
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="1" data-supply-direction="1" data-demand-magnitude="4" data-supply-magnitude="28">
+                      <strong>供給を大きく</strong>
+                      <small>価格 ↓</small>
+                    </button>
+                  </div>
+                </section>
+
+                <section class="shift-preset-scenario" data-shift-scenario data-demand-direction="-1" data-supply-direction="-1" hidden>
+                  <div class="shift-preset-heading">
+                    <strong>需要 ↓　供給 ↓</strong>
+                    <span>価格が不確定</span>
+                  </div>
+                  <div class="shift-preset-buttons">
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="-1" data-supply-direction="-1" data-demand-magnitude="28" data-supply-magnitude="4">
+                      <strong>需要を大きく</strong>
+                      <small>価格 ↓</small>
+                    </button>
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="-1" data-supply-direction="-1" data-demand-magnitude="4" data-supply-magnitude="28">
+                      <strong>供給を大きく</strong>
+                      <small>価格 ↑</small>
+                    </button>
+                  </div>
+                </section>
+
+                <section class="shift-preset-scenario" data-shift-scenario data-demand-direction="1" data-supply-direction="-1" hidden>
+                  <div class="shift-preset-heading">
+                    <strong>需要 ↑　供給 ↓</strong>
+                    <span>数量が不確定</span>
+                  </div>
+                  <div class="shift-preset-buttons">
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="1" data-supply-direction="-1" data-demand-magnitude="28" data-supply-magnitude="4">
+                      <strong>需要を大きく</strong>
+                      <small>数量 ↑</small>
+                    </button>
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="1" data-supply-direction="-1" data-demand-magnitude="4" data-supply-magnitude="28">
+                      <strong>供給を大きく</strong>
+                      <small>数量 ↓</small>
+                    </button>
+                  </div>
+                </section>
+
+                <section class="shift-preset-scenario" data-shift-scenario data-demand-direction="-1" data-supply-direction="1" hidden>
+                  <div class="shift-preset-heading">
+                    <strong>需要 ↓　供給 ↑</strong>
+                    <span>数量が不確定</span>
+                  </div>
+                  <div class="shift-preset-buttons">
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="-1" data-supply-direction="1" data-demand-magnitude="28" data-supply-magnitude="4">
+                      <strong>需要を大きく</strong>
+                      <small>数量 ↓</small>
+                    </button>
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="-1" data-supply-direction="1" data-demand-magnitude="4" data-supply-magnitude="28">
+                      <strong>供給を大きく</strong>
+                      <small>数量 ↑</small>
+                    </button>
+                  </div>
+                </section>
               </div>
+            </div>
+            <div class="actual-result">
+              <p class="section-label">結果の読み方</p>
               <p id="actual-explanation"></p>
             </div>
           </section>
