@@ -1,0 +1,18 @@
+{
+  "name": "econ-shift-tax-visualizer",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@11.9.0",
+  "description": "需要・供給シフト、課税、価格規制を学ぶインタラクティブな可視化ツール",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --check public/assets/js/app.js"
+  },
+  "devDependencies": {
+    "wrangler": "4.113.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
