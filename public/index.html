@@ -5,23 +5,48 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>需要・供給シフト・税・価格規制 Visualizer</title>
   <meta name="description" content="需要・供給のシフト、税の楔、価格上限・価格下限を、動くグラフで直感的に理解するための学習ツール。" />
+  <meta name="theme-color" content="#123f75" />
   <link rel="stylesheet" href="./assets/css/style.css" />
 </head>
 <body>
-  <main class="app-shell">
-    <header class="hero">
-      <p class="eyebrow">ECONOMICS VISUAL LAB</p>
-      <h1>需要・供給を、動かして理解する。</h1>
-      <p class="lead">「なぜ価格や数量が不確定になるの？」「税の楔って何？」「なぜ不足や余剰が起きるの？」を、グラフを動かして確かめられます。</p>
-    </header>
+  <a class="skip-link" href="#main-content">メインコンテンツへ移動</a>
 
-    <nav class="tabs" aria-label="学習モード">
-      <button class="tab-button active" data-tab="shift" type="button">需要・供給のシフト</button>
-      <button class="tab-button" data-tab="tax" type="button">税の楔</button>
-      <button class="tab-button" data-tab="regulation" type="button">価格規制</button>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">E</span>
+        <span>
+          <h1>Economics Visual Lab</h1>
+          <small>ミクロ経済学インタラクティブ教材</small>
+        </span>
+      </div>
+      <p class="site-context">初級ミクロ経済学</p>
+    </div>
+  </header>
+
+  <main id="main-content" class="app-shell">
+    <nav class="learning-nav" aria-label="学習モード">
+      <div class="learning-nav-heading">
+        <div>
+          <p class="section-label">LEARNING MODES</p>
+          <h2>学びたいテーマを選ぶ</h2>
+        </div>
+        <p>選択したテーマのグラフと操作パネルが表示されます。</p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="学習テーマ">
+        <button id="shift-tab" class="tab-button active" data-tab="shift" type="button" role="tab" aria-controls="shift-panel" aria-selected="true">
+          <span class="tab-number">01</span><span>需要・供給のシフト</span>
+        </button>
+        <button id="tax-tab" class="tab-button" data-tab="tax" type="button" role="tab" aria-controls="tax-panel" aria-selected="false" tabindex="-1">
+          <span class="tab-number">02</span><span>税の楔</span>
+        </button>
+        <button id="regulation-tab" class="tab-button" data-tab="regulation" type="button" role="tab" aria-controls="regulation-panel" aria-selected="false" tabindex="-1">
+          <span class="tab-number">03</span><span>価格規制</span>
+        </button>
+      </div>
     </nav>
 
-    <section id="shift-panel" class="panel active" aria-labelledby="shift-title">
+    <section id="shift-panel" class="panel active" role="tabpanel" aria-labelledby="shift-tab" tabindex="0">
       <div class="workspace">
         <section class="card graph-card">
           <div class="card-heading">
@@ -34,38 +59,42 @@
                 <div><span>均衡価格</span><strong id="actual-price">—</strong></div>
                 <div><span>均衡数量</span><strong id="actual-quantity">—</strong></div>
               </div>
-              <button id="shift-reset" class="secondary-button" type="button">リセット</button>
+              <button id="shift-reset" class="secondary-button" type="button">初期状態に戻す</button>
             </div>
           </div>
-          <canvas id="shift-canvas" width="760" height="520" aria-label="需要供給グラフ"></canvas>
-          <div class="legend" aria-hidden="true">
-            <span><i class="line demand"></i>需要</span>
-            <span><i class="line supply"></i>供給</span>
-            <span><i class="line old"></i>変化前</span>
+          <div class="chart-surface">
+            <canvas id="shift-canvas" width="760" height="520" role="img" aria-label="需要供給グラフ" aria-describedby="direction-explanation actual-explanation"></canvas>
+            <div class="legend" aria-hidden="true">
+              <span><i class="line demand"></i>需要</span>
+              <span><i class="line supply"></i>供給</span>
+              <span><i class="line old"></i>変化前</span>
+            </div>
           </div>
         </section>
 
         <aside class="controls-stack">
           <section class="card controls-card">
             <p class="section-label">1. 方向を選ぶ</p>
-            <div class="control-group">
-              <label>需要</label>
-              <div class="segmented" data-group="demand-direction">
-                <button type="button" data-value="-1">減少</button>
-                <button type="button" data-value="0" class="active">変化なし</button>
-                <button type="button" data-value="1">増加</button>
+            <h3 class="card-title">需要と供給の変化</h3>
+            <p class="card-intro">まず、各曲線がどちらへ動くかを選びます。</p>
+            <fieldset class="control-group">
+              <legend>需要</legend>
+              <div class="segmented" data-group="demand-direction" role="group" aria-label="需要の変化">
+                <button type="button" data-value="-1" aria-pressed="false">減少</button>
+                <button type="button" data-value="0" class="active" aria-pressed="true">変化なし</button>
+                <button type="button" data-value="1" aria-pressed="false">増加</button>
               </div>
-            </div>
-            <div class="control-group">
-              <label>供給</label>
-              <div class="segmented" data-group="supply-direction">
-                <button type="button" data-value="-1">減少</button>
-                <button type="button" data-value="0" class="active">変化なし</button>
-                <button type="button" data-value="1">増加</button>
+            </fieldset>
+            <fieldset class="control-group">
+              <legend>供給</legend>
+              <div class="segmented" data-group="supply-direction" role="group" aria-label="供給の変化">
+                <button type="button" data-value="-1" aria-pressed="false">減少</button>
+                <button type="button" data-value="0" class="active" aria-pressed="true">変化なし</button>
+                <button type="button" data-value="1" aria-pressed="false">増加</button>
               </div>
-            </div>
+            </fieldset>
 
-            <div class="concept-result" id="concept-result">
+            <div class="concept-result" id="concept-result" role="status" aria-live="polite">
               <div><span>方向だけで判断</span><strong id="direction-price">価格：変化なし</strong></div>
               <div><span>&nbsp;</span><strong id="direction-quantity">数量：変化なし</strong></div>
               <p id="direction-explanation">需要・供給ともに変化していません。</p>
@@ -74,12 +103,14 @@
 
           <section class="card controls-card">
             <p class="section-label">2. シフトの大きさを動かす</p>
+            <h3 class="card-title">変化の大きさを比較</h3>
+            <p class="card-intro">方向を選ぶとスライダーを操作できます。</p>
             <div class="slider-row">
-              <label for="demand-magnitude">需要のシフト量 <strong id="demand-mag-value">0</strong></label>
+              <label for="demand-magnitude">需要のシフト量 <output id="demand-mag-value" for="demand-magnitude">0</output></label>
               <input id="demand-magnitude" type="range" min="0" max="28" step="1" value="0" />
             </div>
             <div class="slider-row">
-              <label for="supply-magnitude">供給のシフト量 <strong id="supply-mag-value">0</strong></label>
+              <label for="supply-magnitude">供給のシフト量 <output id="supply-mag-value" for="supply-magnitude">0</output></label>
               <input id="supply-magnitude" type="range" min="0" max="28" step="1" value="0" />
             </div>
             <div id="shift-presets" class="shift-presets" aria-live="polite" hidden>
@@ -92,11 +123,11 @@
                     <span>価格が不確定</span>
                   </div>
                   <div class="shift-preset-buttons">
-                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="1" data-supply-direction="1" data-demand-magnitude="28" data-supply-magnitude="4">
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="1" data-supply-direction="1" data-demand-magnitude="28" data-supply-magnitude="4" aria-pressed="false">
                       <strong>需要を大きく</strong>
                       <small>価格 ↑</small>
                     </button>
-                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="1" data-supply-direction="1" data-demand-magnitude="4" data-supply-magnitude="28">
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="1" data-supply-direction="1" data-demand-magnitude="4" data-supply-magnitude="28" aria-pressed="false">
                       <strong>供給を大きく</strong>
                       <small>価格 ↓</small>
                     </button>
@@ -109,11 +140,11 @@
                     <span>価格が不確定</span>
                   </div>
                   <div class="shift-preset-buttons">
-                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="-1" data-supply-direction="-1" data-demand-magnitude="28" data-supply-magnitude="4">
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="-1" data-supply-direction="-1" data-demand-magnitude="28" data-supply-magnitude="4" aria-pressed="false">
                       <strong>需要を大きく</strong>
                       <small>価格 ↓</small>
                     </button>
-                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="-1" data-supply-direction="-1" data-demand-magnitude="4" data-supply-magnitude="28">
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="-1" data-supply-direction="-1" data-demand-magnitude="4" data-supply-magnitude="28" aria-pressed="false">
                       <strong>供給を大きく</strong>
                       <small>価格 ↑</small>
                     </button>
@@ -126,11 +157,11 @@
                     <span>数量が不確定</span>
                   </div>
                   <div class="shift-preset-buttons">
-                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="1" data-supply-direction="-1" data-demand-magnitude="28" data-supply-magnitude="4">
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="1" data-supply-direction="-1" data-demand-magnitude="28" data-supply-magnitude="4" aria-pressed="false">
                       <strong>需要を大きく</strong>
                       <small>数量 ↑</small>
                     </button>
-                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="1" data-supply-direction="-1" data-demand-magnitude="4" data-supply-magnitude="28">
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="1" data-supply-direction="-1" data-demand-magnitude="4" data-supply-magnitude="28" aria-pressed="false">
                       <strong>供給を大きく</strong>
                       <small>数量 ↓</small>
                     </button>
@@ -143,11 +174,11 @@
                     <span>数量が不確定</span>
                   </div>
                   <div class="shift-preset-buttons">
-                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="-1" data-supply-direction="1" data-demand-magnitude="28" data-supply-magnitude="4">
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="-1" data-supply-direction="1" data-demand-magnitude="28" data-supply-magnitude="4" aria-pressed="false">
                       <strong>需要を大きく</strong>
                       <small>数量 ↓</small>
                     </button>
-                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="-1" data-supply-direction="1" data-demand-magnitude="4" data-supply-magnitude="28">
+                    <button class="shift-preset-button" type="button" data-shift-preset data-demand-direction="-1" data-supply-direction="1" data-demand-magnitude="4" data-supply-magnitude="28" aria-pressed="false">
                       <strong>供給を大きく</strong>
                       <small>数量 ↑</small>
                     </button>
@@ -164,7 +195,7 @@
       </div>
     </section>
 
-    <section id="tax-panel" class="panel" aria-labelledby="tax-title">
+    <section id="tax-panel" class="panel" role="tabpanel" aria-labelledby="tax-tab" tabindex="0" hidden>
       <div class="workspace">
         <section class="card graph-card">
           <div class="card-heading">
@@ -172,31 +203,35 @@
               <p class="section-label">TAX WEDGE VISUALIZER</p>
               <h2 id="tax-title">税で「価格が2つ」に分かれる</h2>
             </div>
-            <button id="tax-reset" class="secondary-button" type="button">リセット</button>
+            <button id="tax-reset" class="secondary-button" type="button">初期状態に戻す</button>
           </div>
-          <canvas id="tax-canvas" width="760" height="520" aria-label="税の楔グラフ"></canvas>
-          <div class="legend" aria-hidden="true">
-            <span><i class="line demand"></i>需要</span>
-            <span><i class="line supply"></i>供給</span>
-            <span><i class="line old"></i>課税前の曲線</span>
-            <span><i class="box tax"></i>税収</span>
-            <span><i class="box dwl"></i>死荷重</span>
+          <div class="chart-surface">
+            <canvas id="tax-canvas" width="760" height="520" role="img" aria-label="税の楔グラフ" aria-describedby="tax-message-body"></canvas>
+            <div class="legend" aria-hidden="true">
+              <span><i class="line demand"></i>需要</span>
+              <span><i class="line supply"></i>供給</span>
+              <span><i class="line old"></i>課税前の曲線</span>
+              <span><i class="box tax"></i>税収</span>
+              <span><i class="box dwl"></i>死荷重</span>
+            </div>
           </div>
         </section>
 
         <aside class="controls-stack">
           <section class="card controls-card">
             <p class="section-label">どちらに課税する？</p>
-            <div class="segmented two" id="tax-side">
-              <button type="button" data-tax-side="seller" class="active">売り手に課税</button>
-              <button type="button" data-tax-side="buyer">買い手に課税</button>
+            <h3 class="card-title">課税する側と税額</h3>
+            <p class="card-intro">課税する側を選び、1単位あたりの税を調整します。</p>
+            <div class="segmented two" id="tax-side" role="group" aria-label="課税する側">
+              <button type="button" data-tax-side="seller" class="active" aria-pressed="true">売り手に課税</button>
+              <button type="button" data-tax-side="buyer" aria-pressed="false">買い手に課税</button>
             </div>
             <p id="tax-shift-note" class="control-note">売り手への課税は、供給曲線を税額分だけ上にシフトして表します。</p>
             <div class="slider-row emphasized">
-              <label for="tax-amount">1単位あたりの税 <strong id="tax-value">0</strong></label>
+              <label for="tax-amount">1単位あたりの税 <output id="tax-value" for="tax-amount">0</output></label>
               <input id="tax-amount" type="range" min="0" max="36" step="1" value="0" />
             </div>
-            <div class="tax-key-message">
+            <div class="tax-key-message" role="status" aria-live="polite">
               <strong id="tax-message-title">税がないと、価格は1つです。</strong>
               <p id="tax-message-body">買い手が払う価格と、売り手が受け取る価格は同じです。</p>
             </div>
@@ -204,18 +239,20 @@
 
           <section class="card metrics-card">
             <p class="section-label">グラフで確認</p>
-            <div class="metric-list">
-              <div><span>課税前の価格</span><strong id="pre-price">—</strong></div>
-              <div><span>買い手が払う価格 Pc</span><strong id="buyer-price">—</strong></div>
-              <div><span>売り手が受け取る価格 Ps</span><strong id="seller-price">—</strong></div>
-              <div><span>価格差 Pc − Ps</span><strong id="wedge-value">—</strong></div>
-              <div><span>課税後の取引量</span><strong id="tax-quantity">—</strong></div>
-              <div><span>税収</span><strong id="tax-revenue">—</strong></div>
-            </div>
+            <h3 class="card-title">課税後の市場</h3>
+            <dl class="metric-list">
+              <div><dt>課税前の価格</dt><dd id="pre-price">—</dd></div>
+              <div><dt>買い手が払う価格 Pc</dt><dd id="buyer-price">—</dd></div>
+              <div><dt>売り手が受け取る価格 Ps</dt><dd id="seller-price">—</dd></div>
+              <div><dt>価格差 Pc − Ps</dt><dd id="wedge-value">—</dd></div>
+              <div><dt>課税後の取引量</dt><dd id="tax-quantity">—</dd></div>
+              <div><dt>税収</dt><dd id="tax-revenue">—</dd></div>
+            </dl>
           </section>
 
           <section class="card explanation-card">
             <p class="section-label">なぜ「楔」なの？</p>
+            <h3 class="card-title">価格差を縦に読む</h3>
             <p>税があると、買い手が払う価格 <strong>Pc</strong> と、売り手が受け取る価格 <strong>Ps</strong> の間に差が生まれます。この縦の差が税の楔です。</p>
             <p class="formula">Pc − Ps = 1単位あたりの税</p>
           </section>
@@ -223,7 +260,7 @@
       </div>
     </section>
 
-    <section id="regulation-panel" class="panel" aria-labelledby="regulation-title">
+    <section id="regulation-panel" class="panel" role="tabpanel" aria-labelledby="regulation-tab" tabindex="0" hidden>
       <div class="workspace">
         <section class="card graph-card">
           <div class="card-heading">
@@ -231,30 +268,34 @@
               <p class="section-label">PRICE CONTROL VISUALIZER</p>
               <h2 id="regulation-title">価格上限・価格下限と不足／余剰</h2>
             </div>
-            <button id="regulation-reset" class="secondary-button" type="button">リセット</button>
+            <button id="regulation-reset" class="secondary-button" type="button">初期状態に戻す</button>
           </div>
-          <canvas id="regulation-canvas" width="760" height="520" aria-label="価格上限・価格下限グラフ"></canvas>
-          <div class="legend" aria-hidden="true">
-            <span><i class="line demand"></i>需要</span>
-            <span><i class="line supply"></i>供給</span>
-            <span><i class="line regulation"></i>規制価格</span>
-            <span><i class="box restricted"></i>取引できない価格帯</span>
-            <span><i class="box imbalance"></i>不足／余剰</span>
+          <div class="chart-surface">
+            <canvas id="regulation-canvas" width="760" height="520" role="img" aria-label="価格上限・価格下限グラフ" aria-describedby="regulation-message-body regulation-rule"></canvas>
+            <div class="legend" aria-hidden="true">
+              <span><i class="line demand"></i>需要</span>
+              <span><i class="line supply"></i>供給</span>
+              <span><i class="line regulation"></i>規制価格</span>
+              <span><i class="box restricted"></i>取引できない価格帯</span>
+              <span><i class="box imbalance"></i>不足／余剰</span>
+            </div>
           </div>
         </section>
 
         <aside class="controls-stack">
           <section class="card controls-card">
             <p class="section-label">価格規制を選ぶ</p>
-            <div class="segmented two" id="regulation-mode">
-              <button type="button" data-regulation-mode="ceiling" class="active">価格上限</button>
-              <button type="button" data-regulation-mode="floor">価格下限</button>
+            <h3 class="card-title">規制の種類と価格</h3>
+            <p class="card-intro">規制を選び、均衡価格との位置関係を確認します。</p>
+            <div class="segmented two" id="regulation-mode" role="group" aria-label="価格規制の種類">
+              <button type="button" data-regulation-mode="ceiling" class="active" aria-pressed="true">価格上限</button>
+              <button type="button" data-regulation-mode="floor" aria-pressed="false">価格下限</button>
             </div>
             <div class="slider-row emphasized">
-              <label for="regulated-price">規制価格 <strong id="regulated-price-value">30</strong></label>
+              <label for="regulated-price">規制価格 <output id="regulated-price-value" for="regulated-price">30</output></label>
               <input id="regulated-price" type="range" min="0" max="80" step="1" value="30" />
             </div>
-            <div class="regulation-status">
+            <div class="regulation-status" role="status" aria-live="polite">
               <span id="binding-badge" class="status-badge binding">拘束力あり</span>
               <strong id="regulation-message-title">価格上限が均衡価格より低いため、市場を拘束します。</strong>
               <p id="regulation-message-body"></p>
@@ -263,25 +304,31 @@
 
           <section class="card metrics-card">
             <p class="section-label">市場で何が起きる？</p>
-            <div class="metric-list">
-              <div><span>市場均衡価格 P*</span><strong id="reg-equilibrium-price">—</strong></div>
-              <div><span>規制価格</span><strong id="reg-price-metric">—</strong></div>
-              <div><span>需要量 Qd</span><strong id="reg-demand-quantity">—</strong></div>
-              <div><span>供給量 Qs</span><strong id="reg-supply-quantity">—</strong></div>
-              <div><span id="imbalance-label">不足量 Qd − Qs</span><strong id="imbalance-value">—</strong></div>
-            </div>
+            <h3 class="card-title">規制後の市場</h3>
+            <dl class="metric-list">
+              <div><dt>市場均衡価格 P*</dt><dd id="reg-equilibrium-price">—</dd></div>
+              <div><dt>規制価格</dt><dd id="reg-price-metric">—</dd></div>
+              <div><dt>需要量 Qd</dt><dd id="reg-demand-quantity">—</dd></div>
+              <div><dt>供給量 Qs</dt><dd id="reg-supply-quantity">—</dd></div>
+              <div><dt id="imbalance-label">不足量 Qd − Qs</dt><dd id="imbalance-value">—</dd></div>
+            </dl>
           </section>
 
           <section class="card explanation-card">
             <p class="section-label">覚えるより、位置関係を見る</p>
+            <h3 class="card-title">拘束力が生まれる条件</h3>
             <p id="regulation-rule">価格上限は均衡価格より<strong>低い</strong>ときだけ拘束力を持ちます。低い価格では需要量が増え、供給量が減るため、不足が発生します。</p>
           </section>
         </aside>
       </div>
     </section>
 
-    <footer>
-      <p>初級ミクロ経済学の「同時シフト」「税の楔」「価格上限・価格下限」を直感的に理解するための可視化ツール。</p>
+    <footer class="site-footer">
+      <div>
+        <strong>Economics Visual Lab</strong>
+        <p>初級ミクロ経済学の「同時シフト」「税の楔」「価格上限・価格下限」を直感的に理解するための可視化ツール。</p>
+      </div>
+      <a href="#main-content">ページ上部へ戻る</a>
     </footer>
   </main>
 

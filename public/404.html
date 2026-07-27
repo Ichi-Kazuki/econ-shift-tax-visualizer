@@ -8,9 +8,9 @@
   <style>
     :root {
       color-scheme: light;
-      font-family: Inter, "Noto Sans JP", system-ui, sans-serif;
-      color: #172033;
-      background: #f5f7fb;
+      font-family: "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+      color: #172b3f;
+      background: #f3f6fa;
     }
     * { box-sizing: border-box; }
     body {
@@ -19,37 +19,43 @@
       display: grid;
       place-items: center;
       padding: 24px;
-      background: radial-gradient(circle at top, #fff 0, #f5f7fb 38rem);
+      background: linear-gradient(180deg, #fff 0, #f3f6fa 34rem);
     }
     main {
       width: min(560px, 100%);
       padding: 40px;
-      border: 1px solid #e4e7ec;
-      border-radius: 22px;
+      border: 1px solid #d8e1eb;
+      border-radius: 24px;
       background: #fff;
-      box-shadow: 0 18px 50px rgba(16, 24, 40, .08);
+      box-shadow: 0 18px 45px rgba(15, 36, 56, .09);
       text-align: center;
     }
-    p { color: #667085; line-height: 1.7; }
+    p { color: #52677b; line-height: 1.7; }
     .code {
       margin: 0;
-      color: #2563eb;
+      color: #174f91;
       font-size: 14px;
       font-weight: 800;
       letter-spacing: .14em;
     }
-    h1 { margin: 8px 0 12px; font-size: clamp(28px, 7vw, 44px); }
+    h1 {
+      margin: 8px 0 12px;
+      color: #0f2438;
+      font-family: Georgia, "Yu Mincho", serif;
+      font-size: clamp(28px, 7vw, 44px);
+    }
     a {
       display: inline-block;
       margin-top: 14px;
       padding: 12px 18px;
       border-radius: 10px;
-      background: #172033;
+      background: #174f91;
       color: #fff;
       font-weight: 700;
       text-decoration: none;
     }
-    a:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+    a:hover { background: #123f75; }
+    a:focus-visible { outline: 3px solid #f0a202; outline-offset: 3px; }
   </style>
 </head>
 <body>

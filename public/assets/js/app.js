@@ -19,29 +19,41 @@
     regulatedPrice: 30,
   };
 
+  const rootStyles = getComputedStyle(document.documentElement);
+  const colorToken = (name, fallback) => rootStyles.getPropertyValue(name).trim() || fallback;
+
   const COLORS = {
-    demand: '#2563eb',
-    supply: '#dc2626',
-    old: '#98a2b3',
-    grid: '#e4e7ec',
-    text: '#172033',
-    muted: '#667085',
-    equilibrium: '#111827',
-    tax: 'rgba(5,150,105,.23)',
-    taxStroke: '#059669',
-    dwl: 'rgba(217,119,6,.22)',
-    dwlStroke: '#d97706',
-    wedge: '#7c3aed',
-    regulation: '#7c3aed',
-    restrictedArea: 'rgba(148,163,184,.38)',
-    imbalance: 'rgba(239,68,68,.16)',
-    imbalanceStroke: '#ef4444',
+    demand: colorToken('--blue', '#2563eb'),
+    supply: colorToken('--red', '#c83e4d'),
+    old: colorToken('--graph-old', '#8798aa'),
+    grid: colorToken('--graph-grid', '#dfe7ef'),
+    text: colorToken('--text', '#172b3f'),
+    muted: colorToken('--muted', '#52677b'),
+    equilibrium: colorToken('--text-strong', '#0f2438'),
+    tax: colorToken('--graph-tax-fill', 'rgba(8,127,107,.23)'),
+    taxStroke: colorToken('--green', '#087f6b'),
+    dwl: colorToken('--graph-dwl-fill', 'rgba(185,103,8,.22)'),
+    dwlStroke: colorToken('--amber', '#b96708'),
+    wedge: colorToken('--purple', '#6d43b5'),
+    regulation: colorToken('--purple', '#6d43b5'),
+    restrictedArea: colorToken('--graph-restricted-fill', 'rgba(135,152,170,.35)'),
+    imbalance: colorToken('--graph-imbalance-fill', 'rgba(200,62,77,.15)'),
+    imbalanceStroke: colorToken('--red', '#c83e4d'),
   };
 
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => [...document.querySelectorAll(selector)];
   let shiftDrawFrame = 0;
   let regulationDrawFrame = 0;
+  let resizeDrawFrame = 0;
+
+  function updateChoiceButtons(selector, isSelected) {
+    $$(selector).forEach(button => {
+      const selected = isSelected(button);
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+  }
 
   function equilibrium(demandIntercept, supplyIntercept) {
     const q = (demandIntercept - supplyIntercept) / (BASE.demandSlope + BASE.supplySlope);
@@ -120,6 +132,10 @@
 
     $('#actual-price').textContent = `${formatInteger(eq.p)} ${signedArrow(dp)}`;
     $('#actual-quantity').textContent = `${formatInteger(eq.q)} ${signedArrow(dq)}`;
+    $('#shift-canvas').setAttribute(
+      'aria-label',
+      `需要供給グラフ。現在の均衡価格は${formatInteger(eq.p)}、均衡数量は${formatInteger(eq.q)}です。`
+    );
 
     const conceptualPrice = combineEffects(
       priceEffectOfDemand(effectiveDirection(state.demandDirection, state.demandMagnitude)),
@@ -153,21 +169,53 @@
       $('#supply-magnitude').value = state.supplyMagnitude;
     }
 
-    document.querySelectorAll(`[data-group="${group}"] button`).forEach(btn => {
-      btn.classList.toggle('active', Number(btn.dataset.value) === numeric);
-    });
+    updateChoiceButtons(
+      `[data-group="${group}"] button`,
+      button => Number(button.dataset.value) === numeric
+    );
     refreshShift();
   }
 
   function setupTabs() {
-    $$('.tab-button').forEach(button => {
-      button.addEventListener('click', () => {
-        $$('.tab-button').forEach(b => b.classList.toggle('active', b === button));
-        $$('.panel').forEach(panel => panel.classList.remove('active'));
-        $(`#${button.dataset.tab}-panel`).classList.add('active');
+    const tabs = $$('.tab-button');
+    const panels = $$('.panel');
+
+    function activateTab(button, moveFocus = false) {
+      tabs.forEach(tab => {
+        const selected = tab === button;
+        tab.classList.toggle('active', selected);
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      });
+      panels.forEach(panel => {
+        const selected = panel.id === `${button.dataset.tab}-panel`;
+        panel.classList.toggle('active', selected);
+        panel.hidden = !selected;
+      });
+      if (moveFocus) button.focus();
+      window.requestAnimationFrame(() => {
         if (button.dataset.tab === 'shift') drawShiftGraph();
         else if (button.dataset.tab === 'tax') drawTaxGraph();
         else drawRegulationGraph();
+      });
+    }
+
+    tabs.forEach((button, index) => {
+      button.addEventListener('click', () => activateTab(button));
+      button.addEventListener('keydown', event => {
+        let nextIndex = null;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          nextIndex = (index + 1) % tabs.length;
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+          nextIndex = (index - 1 + tabs.length) % tabs.length;
+        } else if (event.key === 'Home') {
+          nextIndex = 0;
+        } else if (event.key === 'End') {
+          nextIndex = tabs.length - 1;
+        }
+        if (nextIndex === null) return;
+        event.preventDefault();
+        activateTab(tabs[nextIndex], true);
       });
     });
   }
@@ -221,7 +269,7 @@
       ctx.fillText(String(p), pad.left - 9, y(p));
     }
 
-    ctx.strokeStyle = '#344054';
+    ctx.strokeStyle = COLORS.text;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(pad.left, pad.top);
@@ -307,7 +355,7 @@
 
     // 新旧均衡点の補助線
     g.ctx.save();
-    g.ctx.strokeStyle = '#cbd5e1';
+    g.ctx.strokeStyle = COLORS.grid;
     g.ctx.setLineDash([4, 5]);
     g.ctx.lineWidth = 1.2;
     g.ctx.beginPath();
@@ -330,12 +378,14 @@
     $('#supply-mag-value').textContent = state.supplyMagnitude;
     $('#demand-magnitude').disabled = state.demandDirection === 0;
     $('#supply-magnitude').disabled = state.supplyDirection === 0;
-    $$('[data-group="demand-direction"] button').forEach(button => {
-      button.classList.toggle('active', Number(button.dataset.value) === state.demandDirection);
-    });
-    $$('[data-group="supply-direction"] button').forEach(button => {
-      button.classList.toggle('active', Number(button.dataset.value) === state.supplyDirection);
-    });
+    updateChoiceButtons(
+      '[data-group="demand-direction"] button',
+      button => Number(button.dataset.value) === state.demandDirection
+    );
+    updateChoiceButtons(
+      '[data-group="supply-direction"] button',
+      button => Number(button.dataset.value) === state.supplyDirection
+    );
     const demandDirection = effectiveDirection(state.demandDirection, state.demandMagnitude);
     const supplyDirection = effectiveDirection(state.supplyDirection, state.supplyMagnitude);
     const priceIsUncertain = combineEffects(
@@ -361,6 +411,7 @@
         Number(button.dataset.demandMagnitude) === state.demandMagnitude &&
         Number(button.dataset.supplyMagnitude) === state.supplyMagnitude;
       button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
     });
     updateDirectionLogic();
     updateActualShiftResult();
@@ -447,7 +498,7 @@
       // Pc, Ps補助線
       g.ctx.save();
       g.ctx.setLineDash([5, 5]);
-      g.ctx.strokeStyle = '#98a2b3';
+      g.ctx.strokeStyle = COLORS.old;
       g.ctx.lineWidth = 1.2;
       [taxed.pc, taxed.ps].forEach(p => {
         g.ctx.beginPath(); g.ctx.moveTo(g.x(0), g.y(p)); g.ctx.lineTo(g.x(taxed.q), g.y(p)); g.ctx.stroke();
@@ -479,6 +530,10 @@
     $('#wedge-value').textContent = formatInteger(taxed.pc - taxed.ps);
     $('#tax-quantity').textContent = formatInteger(taxed.q);
     $('#tax-revenue').textContent = formatInteger(revenue);
+    $('#tax-canvas').setAttribute(
+      'aria-label',
+      `税の楔グラフ。買い手価格は${formatInteger(taxed.pc)}、売り手価格は${formatInteger(taxed.ps)}、取引量は${formatInteger(taxed.q)}です。`
+    );
 
     if (state.tax === 0) {
       $('#tax-message-title').textContent = '税がないと、価格は1つです。';
@@ -587,7 +642,7 @@
 
     // Qd / Qs の補助線
     g.ctx.save();
-    g.ctx.strokeStyle = '#98a2b3';
+    g.ctx.strokeStyle = COLORS.old;
     g.ctx.lineWidth = 1.2;
     g.ctx.setLineDash([5, 5]);
     [outcome.qd, outcome.qs].forEach(q => {
@@ -636,6 +691,10 @@
     $('#reg-demand-quantity').textContent = formatInteger(o.qd);
     $('#reg-supply-quantity').textContent = formatInteger(o.qs);
     $('#imbalance-value').textContent = formatInteger(o.imbalance);
+    $('#regulation-canvas').setAttribute(
+      'aria-label',
+      `価格規制グラフ。規制価格は${formatInteger(o.price)}、需要量は${formatInteger(o.qd)}、供給量は${formatInteger(o.qs)}です。`
+    );
 
     const badge = $('#binding-badge');
     badge.textContent = o.binding ? '拘束力あり' : '拘束力なし';
@@ -713,7 +772,7 @@
     $$('[data-tax-side]').forEach(button => {
       button.addEventListener('click', () => {
         state.taxSide = button.dataset.taxSide;
-        $$('[data-tax-side]').forEach(b => b.classList.toggle('active', b === button));
+        updateChoiceButtons('[data-tax-side]', choice => choice === button);
         refreshTax();
       });
     });
@@ -721,7 +780,7 @@
     $$('[data-regulation-mode]').forEach(button => {
       button.addEventListener('click', () => {
         state.regulationMode = button.dataset.regulationMode;
-        $$('[data-regulation-mode]').forEach(b => b.classList.toggle('active', b === button));
+        updateChoiceButtons('[data-regulation-mode]', choice => choice === button);
         refreshRegulation();
       });
     });
@@ -736,9 +795,7 @@
       state.supplyDirection = 0;
       state.demandMagnitude = 0;
       state.supplyMagnitude = 0;
-      $$('[data-group] button').forEach(button => {
-        button.classList.toggle('active', button.dataset.value === '0');
-      });
+      updateChoiceButtons('[data-group] button', button => button.dataset.value === '0');
       $('#demand-magnitude').value = 0;
       $('#supply-magnitude').value = 0;
       refreshShift();
@@ -748,9 +805,7 @@
       state.tax = 0;
       state.taxSide = 'seller';
       $('#tax-amount').value = 0;
-      $$('[data-tax-side]').forEach(button => {
-        button.classList.toggle('active', button.dataset.taxSide === 'seller');
-      });
+      updateChoiceButtons('[data-tax-side]', button => button.dataset.taxSide === 'seller');
       refreshTax();
     });
 
@@ -758,17 +813,22 @@
       state.regulationMode = 'ceiling';
       state.regulatedPrice = 30;
       $('#regulated-price').value = 30;
-      $$('[data-regulation-mode]').forEach(button => {
-        button.classList.toggle('active', button.dataset.regulationMode === 'ceiling');
-      });
+      updateChoiceButtons(
+        '[data-regulation-mode]',
+        button => button.dataset.regulationMode === 'ceiling'
+      );
       refreshRegulation();
     });
 
     window.addEventListener('resize', () => {
-      const active = $('.tab-button.active')?.dataset.tab;
-      if (active === 'tax') drawTaxGraph();
-      else if (active === 'regulation') drawRegulationGraph();
-      else drawShiftGraph();
+      if (resizeDrawFrame) return;
+      resizeDrawFrame = window.requestAnimationFrame(() => {
+        resizeDrawFrame = 0;
+        const active = $('.tab-button.active')?.dataset.tab;
+        if (active === 'tax') drawTaxGraph();
+        else if (active === 'regulation') drawRegulationGraph();
+        else drawShiftGraph();
+      });
     });
   }
 
